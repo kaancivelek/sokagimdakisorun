@@ -11,7 +11,7 @@ namespace SokagimdakiSorun.Platform.Persistence;
 /// <see cref="DatabaseOptions.ApplyMigrationsOnStartup"/> açıksa kayıtlı tüm modül bağlamlarının migration'larını
 /// host açılırken, kayıt sırasıyla uygular (önce <c>platform</c>). Schema'lar arası FK olmadığı için sıra bağımlılığı
 /// yoktur (ADR-0002 §4). Hata açılışı durdurur. Build-zamanı araçlarında (OpenAPI üretimi, <c>dotnet ef</c>) çalışmaz.
-/// Yalnızca yerel geliştirme içindir; üretim yöntemi WS-11'de belirlenir.
+/// Yerel geliştirmede ve tek örnek çalışan Render ortamında kullanılır (ADR-0007).
 /// </summary>
 internal sealed partial class DatabaseMigrator(
     IServiceScopeFactory scopeFactory,

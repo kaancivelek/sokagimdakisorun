@@ -1,4 +1,5 @@
-# Yalnızca yerel geliştirme için PostgreSQL 18. API ve panel konteynerde çalışmaz (docs/ARCHITECTURE.md §10).
+# Varsayılan: yalnızca yerel geliştirme için PostgreSQL 18; API ve panel host makinede çalışır (docs/ARCHITECTURE.md §10).
+# `docker compose --profile demo up -d --build`: Render'daki imajların aynısıyla tüm sistem (çevrimdışı demo, docs/DEPLOYMENT.md).
 # Başlatmak için önce `.env.example` dosyasını `.env` olarak kopyalayın.
 name: sokagimdakisorun
 
@@ -24,5 +25,38 @@ services:
       timeout: 5s
       retries: 10
 
+  api:
+    profiles: [demo]
+    build: .
+    environment:
+      ASPNETCORE_ENVIRONMENT: Staging
+      ConnectionStrings__Default: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres/${POSTGRES_DB}
+      Database__ApplyMigrationsOnStartup: "true"
+      Complaints__DemoSeed__Enabled: "true"
+      Seed__AdminEmail: ${Seed__AdminEmail:-}
+      Seed__AdminPassword: ${Seed__AdminPassword:-}
+      WhatsApp__Provider: Mock
+      WhatsApp__AppSecret: ${WhatsApp__AppSecret:-}
+      WhatsApp__VerifyToken: ${WhatsApp__VerifyToken:-}
+    ports:
+      - "127.0.0.1:${API_HOST_PORT:-5180}:10000"
+    volumes:
+      - media:/data/media
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  panel:
+    profiles: [demo]
+    build: ./web
+    environment:
+      API_BASE_URL: http://api:10000
+      SESSION_SECRET: ${SESSION_SECRET:-local-demo-only-local-demo-only-0000}
+    ports:
+      - "127.0.0.1:${PANEL_HOST_PORT:-3000}:10000"
+    depends_on:
+      - api
+
 volumes:
   pgdata:
+  media:

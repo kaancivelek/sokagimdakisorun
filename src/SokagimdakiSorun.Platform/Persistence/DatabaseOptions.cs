@@ -12,8 +12,8 @@ public sealed class DatabaseOptions
     public const string ConnectionStringName = "Default";
 
     /// <summary>
-    /// <c>true</c> ise kayıtlı tüm modül bağlamlarının migration'ları açılışta uygulanır. Yalnızca yerel
-    /// geliştirme içindir; varsayılan <c>false</c>. Üretim yöntemi deployment iş akışında (WS-11) belirlenir.
+    /// <c>true</c> ise kayıtlı tüm modül bağlamlarının migration'ları açılışta uygulanır; varsayılan <c>false</c>.
+    /// Yerelde ve tek örnek çalışan Render ortamında açıktır (ADR-0007). Birden çok örnekle kullanılmaz.
     /// </summary>
     public bool ApplyMigrationsOnStartup { get; set; }
 }

@@ -4,7 +4,7 @@ namespace SokagimdakiSorun.Media.Infrastructure.Storage;
 
 /// <summary>
 /// Fiziksel saklama soyutlaması (ADR-0004 §1). Modül dışına açılmaz; anahtarlar ve yollar Media içinde kalır.
-/// Object storage gerekirse yeni bir uygulama eklenir; Railway Volume için ayrı uygulama yoktur (aynı dosya sistemi).
+/// Object storage gerekirse yeni bir uygulama eklenir; bulutta bağlanan disk için ayrı uygulama yoktur (aynı dosya sistemi).
 /// </summary>
 internal interface IMediaStorage
 {

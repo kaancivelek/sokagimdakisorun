@@ -19,7 +19,7 @@ public static class ComplaintsModule
     /// Complaints modülünün DI kayıtlarını ekler: <c>complaints</c> bağlamı, süreç içi sözleşmeler
     /// (<see cref="IComplaintIntake"/>, <see cref="IComplaintReporterActions"/>, <see cref="IComplaintCatalog"/>,
     /// <see cref="IComplaintAccessPolicy"/>, <see cref="IComplaintStatistics"/>), panel servisleri ve temsili demo tohumlaması
-    /// (yalnızca Development + <c>Complaints__DemoSeed__Enabled=true</c>). Veritabanına kayıt sırasında bağlanılmaz.
+    /// (yalnızca Development/Staging + <c>Complaints__DemoSeed__Enabled=true</c>). Veritabanına kayıt sırasında bağlanılmaz.
     /// </summary>
     public static IServiceCollection AddComplaintsModule(this IServiceCollection services, IConfiguration configuration)
     {

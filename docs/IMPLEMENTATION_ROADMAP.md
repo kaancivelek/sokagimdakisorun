@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Doküman durumu | Yaşayan doküman — her PR ilgili satırı günceller |
-| Son güncelleme | 2026-11-12 |
+| Son güncelleme | 2026-12-23 |
 
 Sıra, gerçek teknik bağımlılıklara göre belirlenmiştir. İş akışlarının ayrıntılı kapsamı ve dosya sahipliği: [WORKSTREAMS_AND_BRANCHES](WORKSTREAMS_AND_BRANCHES.md).
 
@@ -22,7 +22,7 @@ Sıra, gerçek teknik bağımlılıklara göre belirlenmiştir. İş akışları
 | WS-08 | Reporting modülü | `feature/backend-reporting` | ✅ Tamamlandı (2026-11-13, `main`'e merge edildi) |
 | WS-09 | Yönetim paneli | `feature/frontend-admin`, `feature/frontend-dashboard` | ✅ Tamamlandı (2026-11-12, `main`'e merge edildi); Özet ve WhatsApp konuşması gerçek uç noktalara bağlandı: 🔍 İncelemede (2026-11-13, `feature/frontend-dashboard`, `main`'e merge edilmedi) |
 | WS-10 | Gerçek WhatsApp Cloud API | `feature/whatsapp-cloud-integration` | Sonraki faz |
-| WS-11 | Railway deployment | `chore/railway-deployment` | Sonraki faz |
+| WS-11 | Render deployment | `chore/render-deployment` | İncelemede: imajlar, `render.yaml`, CI ve demo ortamı yerelde doğrulandı (kabul senaryoları 10/10, 2026-12-23); Render'da ilk kurulum bekliyor |
 
 Durum değerleri: Bekliyor · Devam ediyor · İncelemede (PR açık) · ✅ Tamamlandı · ⛔ Engelli.
 
@@ -41,7 +41,7 @@ flowchart LR
   WS06 --> WS09[WS-09 Panel]
   WS08 -.-> WS09
   WS07 --> WS10[WS-10 WhatsApp Cloud]
-  WS07 --> WS11[WS-11 Railway]
+  WS07 --> WS11[WS-11 Render]
   WS09 --> WS11
 ```
 
@@ -98,11 +98,11 @@ Bu noktada proje **demo edilebilir** durumdadır.
 
 ### Faz 4 — Gerçek dünya (WS-10, WS-11)
 
-**Ön koşullar (proje sahibinin sağlaması gerekenler):** GitHub deposu ve remote; Meta Developer App, WABA, test telefon numarası; Railway hesabı ve projesi.
+**Ön koşullar (proje sahibinin sağlaması gerekenler):** GitHub deposu ve remote; Meta Developer App, WABA, test telefon numarası; Render hesabı.
 
 **Kilometre taşı M4 — "Gerçek WhatsApp":** Gerçek bir numaradan gönderilen mesaj şikâyete dönüşür; onaylı şablonlarla pencere dışı bildirim gönderilir.
 
-**Kilometre taşı M5 — "Yayında":** Railway'de üç servis çalışır; Volume'daki dosya yeniden başlatma sonrası durur; yedekleme yaklaşımı belgelenmiştir.
+**Kilometre taşı M5 — "Yayında":** Render'da üç kaynak çalışır; kabul senaryoları bulut adresine karşı geçer; sınırlar ve yedekleme yaklaşımı belgelenmiştir.
 
 ## 4. Her iş akışı için tamamlanma tanımı
 
@@ -131,7 +131,6 @@ Aşağıdakiler ihtiyaç kanıtlanmadan yapılmaz; yapılacaksa önce bu doküma
 | Terminal durumdan geri alma komutu | Nadir; ayrı yetki tasarımı ister |
 | Audit log tablosu | Şikâyet hareketleri zaten izleniyor |
 | Mesaj kuyruğu, object storage, ayrı worker servisi | Tek süreç + PostgreSQL yeterli |
-| CI (GitHub Actions) | Remote yok; depo GitHub'a taşınınca eklenir |
 
 ## 6. Riskler ve açık kararlar
 
@@ -159,7 +158,7 @@ Aşağıdakiler ihtiyaç kanıtlanmadan yapılmaz; yapılacaksa önce bu doküma
 | V-6 | Npgsql'de iyimser eşzamanlılık (`xmin`) kullanımı | WS-06 | ✅ Doğrulandı (2026-11-11, npgsql.org "Concurrency Tokens" — EF Core sağlayıcısı): `uint` özellik + `[Timestamp]` veya `IsRowVersion()` PostgreSQL `xmin` sistem kolonuna eşlenir; eski `UseXminAsConcurrencyToken` gerekmez. Üretilen `InitialComplaints` migration'ı `xmin`'i modelde `xid`/`rowVersion` olarak tutar ama DDL'e yazmaz (sistem kolonu; `dotnet ef migrations script` çıktısıyla doğrulandı). Uygulama: `complaints.Version` (uint) → API'de opak metin `version`; komut servisi istemcinin değerini EF özgün değeri yapar, `UPDATE … WHERE xmin = @v` 0 satır etkilerse `DbUpdateConcurrencyException` → `409 concurrency.conflict`. Gerçek PostgreSQL 18 testi: eski sürümle istek ve aynı sürümle eşzamanlı iki istek (biri 200, diğeri 409). Doküman notu: 11.0'dan itibaren serileştirme hatası/deadlock da `DbUpdateConcurrencyException` olarak yüzeye çıkar (bizim sürüm 10.0.3). |
 | V-7 | Next.js 16'nın asgari Node.js sürümü; Server Action/CSRF davranışı | WS-09 | ✅ Doğrulandı (2026-11-11, nextjs.org): güncel kararlı **16.4.6** (npm `latest`); asgari Node.js **20.9** (Installation sayfası; paket `engines.node >=20.9.0`) → Node 26 uygun; asgari TypeScript 5.1. Server Actions yalnızca `POST` ile çağrılır ve Next.js `Origin` başlığını `Host` (veya `X-Forwarded-Host`) ile karşılaştırır, uyuşmazsa isteği iptal eder; ters vekil arkasında `serverActions.allowedOrigins` gerekir (Data Security → "Allowed origins"). Sayfa düzeyi oturum kontrolü Server Action'ı korumaz → her action oturumu kendisi doğrular (panelde `apiClient()`). Route Handler'lar bu denetimi almaz → panelde yalnızca yan etkisiz `GET` (ek akışı). v16'da `middleware` → `proxy.ts` (varsayılan Node.js runtime); oturum yenileme orada. |
 | V-8 | Güncel Graph API sürümü, webhook payload şekli, etkileşimli liste sınırları, 24 saat penceresi ve şablon kuralları, ücretlendirme | WS-10 | ⚠️ Kısmen doğrulandı (2026-11-14, yalnızca resmî Meta dokümanı; **gerçek hesapla canlı doğrulama yapılmadı**). **Sürüm:** Graph API changelog'unda en güncel **v27.0** (4 Kasım 2026; öncekiler v26.0 29 Tem 2026, v25.0 18 Şub 2026); biçim `v<ana>.0` → `WhatsApp__GraphApiVersion=v27.0`, açılışta `^v[1-9][0-9]{0,2}\.[0-9]{1,2}$` ile doğrulanır. **Gönderim:** `POST https://graph.facebook.com/{sürüm}/{phone-number-id}/messages`, `Authorization: Bearer`, gövde `messaging_product=whatsapp`, `recipient_type=individual`, `to`, `type` + `text{body,preview_url}` (≤4096) / `location{latitude,longitude,name?,address?}` / `template{name,language{code},components[{type:body,parameters[{type:text,text}]}]}`; yanıt `messages[0].id` (+ `message_status`: `accepted`/`held_for_quality_assessment`/`paused`). **Hata:** `{error:{code,…}}`; resmî tabloda yeniden denenebilir: 2, 4, 80007, 130429, 131000, 131016, 131056, 133004; 131047 = 24 saat geçti (şablon gerekir), 131049 = en az 24 saat bekle (kalıcı sayıldı), 190/0 = token. **Medya:** `GET /{sürüm}/{media-id}` → `url`, `mime_type`, `sha256`, `file_size`; URL 5 dk geçerli, token'la indirilir, 404'te yeni URL istenir; webhook medya kimliği 7 gün indirilebilir; resim JPEG/PNG/statik WebP ≤5 MB (sha256 kodlaması belirtilmemiş: hex ve base64 kabul edilir). **Webhook durumu:** `statuses[]{id,status,timestamp,recipient_id,pricing,errors[]}`; değerler `sent`, `delivered`, `read`, `failed`, `played` (sesli mesaj; yok sayılır); `read` teslimi kapsar (ayrı `delivered` gelmeyebilir); v24+ `conversation` yalnızca ücretsiz giriş noktasında; `wa_id`/`recipient_id` BSUID'li alıcıda yok olabilir (`user_id`) — **açık risk**. Doküman sıralama/tekrar garantisi vermez → durum yalnızca ileri gider. **Pencere:** kullanıcı mesajı (veya araması) 24 saatlik müşteri hizmeti penceresini başlatır/yeniler; kapalıyken yalnızca onaylı şablon. Şablon kategorileri: utility, marketing, authentication. **Ücret:** 1 Tem 2025'ten beri mesaj başı (teslimde); şablonlar kategori/pazar fiyatlı; 1 Eki 2026'dan itibaren pencere içi utility şablonlar ücretli ve servis mesajlarında numara başı ayda 1.000 ücretsiz (sonrası ücretli). **Doğrulanmadı:** etkileşimli liste sınırları (uygulamada kullanılmıyor), şablon parametresinde satır sonu kuralı (parametre yalnızca referans), gerçek hız sınırları. |
-| V-9 | Railway Volume kısıtları, pre-deploy ile migration, PostgreSQL sürümü | WS-11 | Güncel Railway dokümanı |
+| V-9 | Render ücretsiz plan kısıtları, migration yöntemi, PostgreSQL sürümü | WS-11 | ✅ Doğrulandı (2026-12-22, render.com/docs): ayrıntı ve kararlar [ADR-0007](decisions/ADR-0007-render-deployment.md) |
 
 ### Riskler
 

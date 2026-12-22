@@ -1,0 +1,9 @@
+# İzin listesi: imaj bağlamına yalnızca API'yi derlemek için gerekenler girer (.env asla girmez).
+*
+!global.json
+!Directory.Build.props
+!Directory.Packages.props
+!src/
+**/bin/
+**/obj/
+**/.env*

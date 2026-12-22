@@ -30,7 +30,7 @@ flowchart LR
   end
 
   API --> PG[(PostgreSQL — modül başına schema)]
-  MED --> FS[(Dosya sistemi: yerel / Railway Volume)]
+  MED --> FS[(Dosya sistemi: Media__RootPath)]
   PLT -->|giden mesaj| WA
 ```
 
@@ -307,7 +307,7 @@ Planlanan anahtarlar (kesin adları ilgili sohbet belirler ve `.env.example`'a e
 | `WhatsApp__VerifyToken`, `WhatsApp__AppSecret`, `WhatsApp__AccessToken` | Messaging | Evet |
 | `WhatsApp__PhoneNumberId`, `WhatsApp__GraphApiVersion` | Messaging | Hayır |
 | `Seed__AdminEmail`, `Seed__AdminPassword` | Identity | Evet |
-| `Complaints__DemoSeed__Enabled` (varsayılan `false`; yalnızca `Development` ortamında etkili) | Complaints | Hayır |
+| `Complaints__DemoSeed__Enabled` (varsayılan `false`; yalnızca `Development` ve `Staging` ortamında etkili) | Complaints | Hayır |
 | `API_BASE_URL` (Next.js, yalnızca sunucu tarafı) | web | Hayır |
 | `SESSION_SECRET` (Next.js) | web | Evet |
 
@@ -317,7 +317,7 @@ Platform anahtarlarının davranışı (WS-03): bağlantı dizesi kayıt sıras�
 
 Identity anahtarlarının davranışı (WS-04): `Seed__AdminEmail` ve `Seed__AdminPassword` ikisi de tanımlıysa açılışta, migration'lardan sonra, bu e-postayla kullanıcı yoksa `Admin` rolüyle bir panel kullanıcısı oluşturulur; kullanıcı varsa parola dâhil hiçbir şey değişmez. Parola Identity parola politikasına (en az 12 karakter, büyük/küçük harf, rakam, sembol) uymazsa açılış hata ile durur. Build-zamanı araçlarında tohumlama çalışmaz. Token ömürleri (erişim 15 dk, yenileme 7 gün) ve kilitleme eşikleri (5 hata → 15 dk) koddadır, yapılandırma anahtarı yoktur.
 
-Complaints anahtarlarının davranışı (WS-06): `Complaints__DemoSeed__Enabled=true` **ve** ortam `Development` ise açılışta, migration'lardan ve Admin tohumlamasından sonra Gelibolu / Yazıcızade için tamamen temsili veri yüklenir (PROJECT_BRIEF §10): 6 kategori, "(Temsili)" ekli 5 hizmet birimi, yönlendirme kuralları ve `demo-reporter-NN` sahte dış kimlikli şikâyetçilerle 5 örnek şikâyet (`[Örnek veri]` önekli açıklama, yaklaşık koordinat). İdempotenttir (sabit kod ve intake kimlikleri); üretim yapılandırmasında hiçbir şey yüklenmez. Build-zamanı araçlarında çalışmaz.
+Complaints anahtarlarının davranışı (WS-06): `Complaints__DemoSeed__Enabled=true` **ve** ortam `Development` veya `Staging` (Render'daki demo, ADR-0007) ise açılışta, migration'lardan ve Admin tohumlamasından sonra Gelibolu / Yazıcızade için tamamen temsili veri yüklenir (PROJECT_BRIEF §10): 6 kategori, "(Temsili)" ekli 5 hizmet birimi, yönlendirme kuralları ve `demo-reporter-NN` sahte dış kimlikli şikâyetçilerle 5 örnek şikâyet (`[Örnek veri]` önekli açıklama, yaklaşık koordinat). İdempotenttir (sabit kod ve intake kimlikleri); üretim yapılandırmasında hiçbir şey yüklenmez. Build-zamanı araçlarında çalışmaz.
 
 Messaging anahtarlarının davranışı (WS-07; sağlayıcı seçimi WS-10'da güncellendi): `WhatsApp__Provider` `Mock` (varsayılan) veya `CloudApi` kabul eder (aşağıdaki WS-10 paragrafı). `WhatsApp__AppSecret` ve `WhatsApp__VerifyToken` zorunlu değildir; tanımlı değilse webhook POST'u `401 webhook.invalid_signature`, GET doğrulaması `403` döner (build-zamanı OpenAPI üretimi secret istemez). `Messaging__*` anahtarları işleyicileri (`InboxProcessorEnabled`, `OutboundSenderEnabled`, `ExpirySweeperEnabled`, `PollingInterval` 1 sn, `BatchSize` 20, `MaxAttempts` 8, `BaseRetryDelay` 5 sn, `MaxRetryDelay` 15 dk, `LeaseDuration` 2 dk) ve intake kurallarını (`IntakeTimeout` 2 saat, `ExpirySweepInterval` 1 dk, `ServiceWindow` 24 saat, `MaxPhotosPerComplaint` 3, `MaxInvalidInputs` 3) ayarlar; hepsinin varsayılanı vardır. Build-zamanı araçlarında ve bağlantı dizesi yokken işleyiciler çalışmaz. Yerel simülasyon: `tools/whatsapp-simulator/README.md`.
 
@@ -333,9 +333,9 @@ Cloud API anahtarlarının davranışı (WS-10): `WhatsApp__Provider=CloudApi` i
 | Medya | `./.local/media` (git dışı) |
 | WhatsApp | `WhatsApp__Provider=Mock`; gelen mesaj, test amaçlı imzalanmış webhook isteğiyle simüle edilir |
 
-- API ve panel konteynerde çalıştırılmaz (geliştirme döngüsü hızlı kalsın).
+- Geliştirmede API ve panel konteynerde çalıştırılmaz (döngü hızlı kalsın). `docker compose --profile demo` tüm sistemi Render imajlarıyla çalıştırır ([DEPLOYMENT](DEPLOYMENT.md)).
 - Makinede projeyle ilgisiz konteynerler var; bootstrap sohbeti PostgreSQL için çakışmayan bir host portu seçer.
-- Gerçek Meta secret'ı olmadan gerçek WhatsApp bağlantısı denenmez. Railway işlemi yapılmaz.
+- Gerçek Meta secret'ı olmadan gerçek WhatsApp bağlantısı denenmez.
 
 ## 11. Hata yönetimi, loglama, gözlemlenebilirlik
 
@@ -368,16 +368,14 @@ Bağlayıcı kurallar:
 
 Modül başına asgari test kapsamı: [WORKSTREAMS_AND_BRANCHES](WORKSTREAMS_AND_BRANCHES.md) içindeki iş akışı kartları.
 
-## 13. Deployment (sonraki faz — şimdi uygulanmaz)
+## 13. Deployment
 
-Hedef topoloji: Railway üzerinde üç servis — Next.js, API (+ aynı süreçte worker'lar, + Volume), PostgreSQL.
+Render üzerinde üç kaynak: panel, API (aynı süreçte worker'lar) ve PostgreSQL 18; tanım [`render.yaml`](../render.yaml), kurulum [DEPLOYMENT](DEPLOYMENT.md), gerekçe ve kabul edilen sınırlar [ADR-0007](decisions/ADR-0007-render-deployment.md).
 
-Şimdiden tasarımı etkileyen bilinen kısıtlar (uygulama anında güncel Railway dokümanından yeniden doğrulanır):
-
-- Volume bağlı servis yatay ölçeklenemez → API tek örnek çalışır. Worker'ların API ile aynı süreçte olması bu yüzden bilinçli bir tercihtir.
-- Volume build ve pre-deploy aşamasında bağlı değildir → medya kökü yalnızca çalışma zamanında kullanılır.
-- Veritabanı yedeği Volume'u kapsamaz → medya yedeği ayrı planlanır.
-- Railway'in ücretsiz alan adları ortak bir "public suffix" altındadır; servisler arası çerez paylaşımı yapılamaz. [ADR-0006](decisions/ADR-0006-admin-panel-authentication.md) bu kısıttan etkilenmeyecek şekilde tasarlanmıştır.
+- API tek örnek çalışır; migration açılışta uygulanır.
+- Ücretsiz planda disk kalıcı değildir → fotoğraflar yeniden başlatmada kaybolur. Veritabanı yedeği medyayı kapsamaz.
+- Servisler farklı alan adlarındadır; çerez paylaşılmaz. [ADR-0006](decisions/ADR-0006-admin-panel-authentication.md) bundan etkilenmez.
+- `ConnectionStrings__Default` hem anahtar-değer hem `postgresql://` biçimini kabul eder.
 
 ## 14. Kesitsel kurallar
 

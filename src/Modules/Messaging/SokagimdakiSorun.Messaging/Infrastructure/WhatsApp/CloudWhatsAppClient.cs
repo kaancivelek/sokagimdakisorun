@@ -42,9 +42,12 @@ internal sealed partial class CloudWhatsAppClient(
     /// Resmî hata kodu tablosunda yeniden denenmesi önerilen kodlar: 2 (geçici kesinti), 4 (uygulama hız sınırı), 80007 (WABA hız sınırı),
     /// 130429 (throughput), 131000 (bilinmeyen hata, "tekrar dene"), 131016 (servis geçici olarak kullanılamıyor), 131056 (aynı çift
     /// arasında çok mesaj), 133004 (sunucu geçici olarak kullanılamıyor). Diğer kodlar kalıcıdır (ör. 131047 pencere kapalı, 131026
-    /// teslim edilemez, 132xxx şablon, 190 token). 131049 "en az 24 saat bekle" dediği için backoff tavanını aşar → kalıcı.
+    /// teslim edilemez, 132xxx şablon). 0 ve 190 token hatasıdır (<see cref="CredentialErrorCodes"/>). 131049 "en az 24 saat bekle" dediği için backoff tavanını aşar → kalıcı.
     /// </summary>
     internal static readonly FrozenSet<int> TransientErrorCodes = new[] { 2, 4, 80007, 130429, 131000, 131016, 131056, 133004 }.ToFrozenSet();
+
+    /// <summary>Erişim anahtarı hataları: 0 (kimlik doğrulanamadı), 190 (anahtar geçersiz veya süresi dolmuş).</summary>
+    internal static readonly FrozenSet<int> CredentialErrorCodes = new[] { 0, 190 }.ToFrozenSet();
 
     /// <summary>Media modülünün kabul ettiği türler (ADR-0004); başka tür indirilmeden reddedilir.</summary>
     internal static readonly FrozenSet<string> AllowedMediaTypes =
@@ -243,6 +246,11 @@ internal sealed partial class CloudWhatsAppClient(
         if (code == 131047)
         {
             error += ":window_closed";
+        }
+
+        if (code is { } credential && CredentialErrorCodes.Contains(credential))
+        {
+            return SendResult.Credential(error);
         }
 
         // Kodsuz 5xx/429/408 ve tablodaki geçici kodlar yeniden denenir; deneme sayısı OutboundSender'da sınırlıdır.

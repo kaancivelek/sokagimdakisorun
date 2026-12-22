@@ -4,7 +4,7 @@ Vatandaşların kentsel sorunları **WhatsApp** üzerinden bildirdiği, bildirim
 
 Ürün davranışı [FixMyStreet](https://github.com/mysociety/fixmystreet)'in vatandaş odaklı bildirim modelinden esinlenir; **FixMyStreet kodu bu depoda yer almaz ve kopyalanmaz.**
 
-> **Durum (2026-11-11):** Mimari hazırlık tamamlandı; proje iskeleti (WS-01) hazır: solution, boş modül projeleri, test iskeletleri ve yerel PostgreSQL. Henüz iş mantığı, uç nokta ve veritabanı yok. Güncel durum için bkz. [docs/IMPLEMENTATION_ROADMAP.md](docs/IMPLEMENTATION_ROADMAP.md).
+> **Durum (2026-12-23):** MVP tamamlandı: WhatsApp başvuru akışı (sahte sağlayıcı ile uçtan uca, gerçek Cloud API istemcisi hazır), 12 durumlu şikâyet yaşam döngüsü, yönetim paneli, istatistikler. Dağıtım tanımı Render için hazırdır. Ayrıntı: [docs/IMPLEMENTATION_ROADMAP.md](docs/IMPLEMENTATION_ROADMAP.md).
 
 ## Adlandırma
 
@@ -24,14 +24,16 @@ Vatandaşların kentsel sorunları **WhatsApp** üzerinden bildirdiği, bildirim
 | ORM | Entity Framework Core 10 + Npgsql |
 | Veritabanı | PostgreSQL 18 (modül başına schema) |
 | Vatandaş kanalı | WhatsApp Business Platform Cloud API (önce mock sağlayıcı) |
-| Medya | Yerel dosya sistemi → ileride Railway Volume |
-| Deployment | Railway (sonraki faz) |
+| Medya | Yerel dosya sistemi (`IMediaStorage` arkasında) |
+| Deployment | Render (`render.yaml`, Docker) — [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) |
 
 Sürüm gerekçeleri: [ADR-0005](docs/decisions/ADR-0005-runtime-and-framework-versions.md).
 
 ## Yerel çalıştırma
 
-Gereksinimler: Git, Docker Desktop (Compose), .NET SDK 10.0 (`global.json` 10.0 hattına sabitler). Node.js 26 ve npm yalnızca panel (`web/`, WS-09) eklendiğinde gerekir.
+**Hızlı demo (yalnızca Docker gerekir):** `cp .env.example .env` ve `docker compose --profile demo up -d --build` → panel `http://localhost:3000`, giriş bilgileri `.env` içindeki `Seed__*`. Örnek konuşma: `tools/whatsapp-simulator/run-demo.ps1`.
+
+Geliştirme için gereksinimler: Git, Docker Desktop (Compose), .NET SDK 10.0 (`global.json` 10.0 hattına sabitler). Panel (`web/`) için Node.js 26 ve npm.
 
 ```bash
 # 1) Yerel ortam dosyasını oluştur (.env git dışıdır; örnekteki değerler sahtedir)
@@ -47,8 +49,8 @@ dotnet test
 
 - Compose dosyasını başlatmadan doğrulamak için: `docker compose --env-file .env.example config`.
 - PostgreSQL 18 imajında veri dizini `/var/lib/postgresql/18/docker`'dır; volume `/var/lib/postgresql` yoluna bağlanır (imaj dokümanından doğrulandı). Veriyi silmek için: `docker compose down -v`.
-- API ve panel konteynerde çalışmaz; host makinede çalıştırılır ([docs/ARCHITECTURE.md §10](docs/ARCHITECTURE.md#10-yerel-geliştirme-ortamı)). `dotnet` `.env` dosyasını okumaz; API'nin ihtiyaç duyduğu `ConnectionStrings__Default` gibi değerleri ortam değişkeni olarak verin (örnek: `.env.example`). API host'u WS-02'de doldurulur; şu an `src/SokagimdakiSorun.Api` yalnızca boş bir iskelettir.
-- Testler xunit v3 + Microsoft Testing Platform kullanır; `global.json` içindeki `test.runner` ayarı `dotnet test`'in bu modda çalışması için gereklidir. İskelet aşamasında test yoktur ve "sıfır test" sonucu başarı sayılır (`tests/Directory.Build.props`).
+- API ve panel konteynerde çalışmaz; host makinede çalıştırılır ([docs/ARCHITECTURE.md §10](docs/ARCHITECTURE.md#10-yerel-geliştirme-ortamı)). `dotnet` `.env` dosyasını okumaz; API'nin ihtiyaç duyduğu `ConnectionStrings__Default` gibi değerleri ortam değişkeni olarak verin (örnek: `.env.example`). 
+- Testler xunit v3 + Microsoft Testing Platform kullanır; `global.json` içindeki `test.runner` ayarı `dotnet test`'in bu modda çalışması için gereklidir.
 
 ### Çözüm düzeni
 
@@ -66,6 +68,7 @@ Her yeni çalışma oturumu (Claude Code sohbeti) işe başlamadan önce **kendi
 | [docs/API_CONTRACT_STRATEGY.md](docs/API_CONTRACT_STRATEGY.md) | HTTP sözleşme kuralları, hata formatı, planlanan uç noktalar, modüller arası sözleşmeler |
 | [docs/IMPLEMENTATION_ROADMAP.md](docs/IMPLEMENTATION_ROADMAP.md) | Fazlar, sıra, kilometre taşları, güncel durum |
 | [docs/WORKSTREAMS_AND_BRANCHES.md](docs/WORKSTREAMS_AND_BRANCHES.md) | Sohbet başına sorumluluk, branch, dosya sahipliği, PR şablonu |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Render kurulumu, sunum günü adımları, çevrimdışı demo, sınırlar |
 | [docs/decisions/](docs/decisions/) | Mimari karar kayıtları (ADR) |
 
 ## Çalışma kuralları (özet)

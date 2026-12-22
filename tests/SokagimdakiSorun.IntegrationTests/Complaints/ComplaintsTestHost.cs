@@ -49,14 +49,15 @@ internal sealed class ComplaintsTestHost : IAsyncDisposable
 
     public static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    public static async Task<ComplaintsTestHost> StartAsync(PostgresFixture postgres, IReadOnlyDictionary<string, string?>? settings = null)
+    public static async Task<ComplaintsTestHost> StartAsync(
+        PostgresFixture postgres, IReadOnlyDictionary<string, string?>? settings = null, string environment = "Development")
     {
         var connectionString = await postgres.CreateDatabaseAsync();
         var sandbox = Path.Combine(Path.GetTempPath(), "sokagimdakisorun-tests", Guid.CreateVersion7().ToString("N"));
         var logs = new IdentityTestHost.CapturingLoggerProvider();
         var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
-            builder.UseEnvironment("Development");
+            builder.UseEnvironment(environment);
             builder.UseSetting("ConnectionStrings:Default", connectionString);
             builder.UseSetting("Database:ApplyMigrationsOnStartup", "true");
             builder.UseSetting("Outbox:Enabled", "false");

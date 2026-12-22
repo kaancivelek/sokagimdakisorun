@@ -15,7 +15,7 @@ internal sealed class DemoSeedOptions
 {
     public const string SectionName = "Complaints:DemoSeed";
 
-    /// <summary>Varsayılan <see langword="false"/>. Yalnızca <c>Development</c> ortamında etkilidir.</summary>
+    /// <summary>Varsayılan <see langword="false"/>. Yalnızca <c>Development</c> ve <c>Staging</c> (demo) ortamında etkilidir.</summary>
     public bool Enabled { get; set; }
 }
 
@@ -23,7 +23,7 @@ internal sealed class DemoSeedOptions
 /// Pilot bölge (Çanakkale / Gelibolu / Yazıcızade) için <b>tamamen temsili</b> tohum verisi (PROJECT_BRIEF §10, OD-6).
 /// Kurallar: gerçek kurum/kişi/iletişim bilgisi yok; birim adları "(Temsili)" ile işaretli; koordinatlar mahalle çevresinde
 /// yaklaşık ve temsili; şikâyetçiler <c>demo-reporter-NN</c> sahte dış kimlikleriyle (telefon numarası değil).
-/// Yalnızca <c>Development</c> ortamında <b>ve</b> <c>Complaints__DemoSeed__Enabled=true</c> iken, migration'lardan sonra çalışır.
+/// Yalnızca <c>Development</c> veya <c>Staging</c> (Render'daki demo, ADR-0007) ortamında <b>ve</b> <c>Complaints__DemoSeed__Enabled=true</c> iken, migration'lardan sonra çalışır.
 /// Idempotenttir: kod ve intake kimlikleri sabittir; ikinci çalıştırma yeni kayıt üretmez.
 /// </summary>
 internal sealed partial class DemoDataSeeder(
@@ -81,7 +81,7 @@ internal sealed partial class DemoDataSeeder(
 
     public async Task StartAsync(CancellationToken cancellationToken)
     {
-        if (IsBuildTimeTooling || !options.Value.Enabled || !environment.IsDevelopment())
+        if (IsBuildTimeTooling || !options.Value.Enabled || !(environment.IsDevelopment() || environment.IsStaging()))
         {
             return;
         }

@@ -14,7 +14,7 @@ internal sealed class MediaOptions
     public const long MaxFileSizeCeiling = 50L * 1024 * 1024;
 
     /// <summary>
-    /// Medya kök dizini. Yerelde <c>./.local/media</c> (git dışı), Railway'de Volume'un bağlandığı yol. Göreli yol
+    /// Medya kök dizini. Yerelde <c>./.local/media</c> (git dışı), bulutta konteynerdeki dizin (ADR-0007). Göreli yol
     /// sürecin çalışma dizinine göre çözülür. Tanımlı değilse dosya saklanamaz ve <c>/health/ready</c> "Unhealthy" döner.
     /// </summary>
     public string? RootPath { get; set; }

@@ -18,6 +18,8 @@ namespace SokagimdakiSorun.Messaging.Infrastructure;
 ///         <c>WhatsApp__Templates__ComplaintUpdate</c> tanımlıysa onaylı şablon gönderilir (parametre: referans); aksi hâlde mesaj
 ///         açıklayıcı nedenle <c>Failed</c> olur. Şablon adı ve dil kodu yapılandırmadadır, gövdesi Meta'dadır (WS-10).</item>
 ///   <item>Geçici hata: üstel backoff + jitter ile <c>Queued</c>; azami denemede <c>Failed</c>. Kalıcı hata: doğrudan <c>Failed</c>.</item>
+///   <item>Geçersiz erişim anahtarı: mesaj deneme hakkı tüketmeden <c>MaxRetryDelay</c> aralığıyla bekletilir; anahtar yenilenince
+///         gider. Hizmet penceresi bu arada kapanırsa pencere kuralı uygulanır, yani bekleme sınırsız değildir.</item>
 ///   <item>Kira dolmuş <c>Sending</c> (gönderim sırasında çökme) yeniden denenir: "gönderildi ama kaydedilemedi" durumunda çift mesaj
 ///         olasılığı ADR-0003'te kabul edilen risktir.</item>
 /// </list>
@@ -157,6 +159,10 @@ internal sealed partial class OutboundSender(
                     message.ScheduleRetry(now + delay, result.Error ?? "transient_failure", now);
                     LogRetryScheduled(Logger, messageId, message.AttemptCount, delay);
                     break;
+                case SendOutcome.CredentialFailure:
+                    message.PostponeWithoutAttempt(now + _options.MaxRetryDelay, result.Error ?? "credential_failure", now);
+                    LogCredentialRejected(Logger, messageId, _options.MaxRetryDelay);
+                    break;
                 case SendOutcome.TransientFailure:
                     message.MarkFailed($"max_attempts_exceeded ({message.AttemptCount}); son hata: {result.Error}", now);
                     LogFailed(Logger, messageId, message.AttemptCount);
@@ -176,6 +182,10 @@ internal sealed partial class OutboundSender(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Giden mesaj {MessageId} gönderilemedi (deneme {Attempt}); {Delay} sonra yeniden denenecek.")]
     private static partial void LogRetryScheduled(ILogger logger, Guid messageId, int attempt, TimeSpan delay);
+
+    [LoggerMessage(Level = LogLevel.Error, Message =
+        "WhatsApp erişim anahtarı reddedildi; WhatsApp__AccessToken yenilenmeli. Giden mesaj {MessageId} kuyrukta bekliyor, {Delay} sonra yeniden denenecek.")]
+    private static partial void LogCredentialRejected(ILogger logger, Guid messageId, TimeSpan delay);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Giden mesaj {MessageId} Failed oldu (deneme {Attempt}).")]
     private static partial void LogFailed(ILogger logger, Guid messageId, int attempt);

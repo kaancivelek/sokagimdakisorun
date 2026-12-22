@@ -336,15 +336,15 @@ Her kartta "Öneri" satırı, `project-orchestrator` skill'inin kaynak verimlili
 
 ---
 
-### WS-11 — Railway deployment · `chore/railway-deployment`
+### WS-11 — Render deployment · `chore/render-deployment`
 
 | | |
 |---|---|
-| Bağımlılık | WS-07, WS-09 + GitHub deposu + Railway projesi |
-| Sahip olduğu | Dockerfile'lar, Railway yapılandırması, deployment dokümanı |
+| Bağımlılık | WS-07, WS-09 + GitHub deposu + Render hesabı |
+| Sahip olduğu | Dockerfile'lar, `render.yaml`, deployment dokümanı |
 | Öneri | Orta model, orta–yüksek efor |
 
-**Kapsam:** API ve panel için konteyner imajları; Volume bağlama ve `Media__RootPath`; üretim migration yöntemi; health check; yedekleme dokümanı; V-9 doğrulamaları; CI.
+**Kapsam:** API ve panel için konteyner imajları; `Media__RootPath`; üretim migration yöntemi; health check; yedekleme dokümanı; V-9 doğrulamaları; CI.
 
 ## 4. Sohbet başlangıç şablonu
 

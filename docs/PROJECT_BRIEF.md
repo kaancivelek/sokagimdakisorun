@@ -48,7 +48,7 @@ Bir vatandaş bozuk kaldırım, çukur, yanmayan sokak lambası veya biriken ç�
 ### Sonraki fazlar
 
 - Gerçek WhatsApp Cloud API bağlantısı (Meta uygulaması, WABA, onaylı şablonlar).
-- Railway deployment ve Railway Volume.
+- Bulut dağıtımı (Render, ADR-0007).
 
 ## 4. FixMyStreet ile ilişki
 
@@ -87,8 +87,8 @@ FixMyStreet yalnızca **ürün davranışı referansıdır**. Workspace'teki `fi
 | Backend | ASP.NET Core (.NET 10 LTS), Minimal API, modüler monolith | [ADR-0001](decisions/ADR-0001-modular-monolith.md) |
 | Veri | PostgreSQL 18, EF Core 10 + Npgsql, modül başına schema | [ADR-0002](decisions/ADR-0002-postgresql-data-ownership.md) |
 | Mesajlaşma | WhatsApp Cloud API, sağlayıcı bağımsız adaptör, inbox/outbox | [ADR-0003](decisions/ADR-0003-whatsapp-intake-and-complaint-lifecycle.md) |
-| Medya | `IMediaStorage`; yerel dosya sistemi → Railway Volume | [ADR-0004](decisions/ADR-0004-local-first-media-storage.md) |
-| Deployment | Railway (sonraki faz) | — |
+| Medya | `IMediaStorage`; yerel dosya sistemi | [ADR-0004](decisions/ADR-0004-local-first-media-storage.md) |
+| Deployment | Render, Docker | [ADR-0007](decisions/ADR-0007-render-deployment.md) |
 
 ## 7. Başlangıç envanteri (2026-11-11, doğrulanmış)
 

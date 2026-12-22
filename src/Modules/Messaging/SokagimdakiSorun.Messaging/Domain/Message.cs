@@ -161,6 +161,13 @@ internal sealed class Message
         UpdatedAt = now;
     }
 
+    /// <summary>Gönderim yapılandırma hatası (geçersiz erişim anahtarı) yüzünden olmadı: bu deneme sayılmaz, mesaj kuyrukta kalır.</summary>
+    public void PostponeWithoutAttempt(DateTimeOffset at, string error, DateTimeOffset now)
+    {
+        AttemptCount--;
+        ScheduleRetry(at, error, now);
+    }
+
     public void MarkFailed(string reason, DateTimeOffset now)
     {
         DeliveryStatus = DeliveryStatus.Failed;

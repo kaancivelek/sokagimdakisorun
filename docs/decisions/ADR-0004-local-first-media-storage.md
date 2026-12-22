@@ -4,6 +4,7 @@
 |---|---|
 | Durum | Kabul edildi |
 | Tarih | 2026-11-11 |
+| Güncelleme | Dağıtım hedefi Railway yerine Render oldu ([ADR-0007](ADR-0007-render-deployment.md)); buradaki Railway ifadeleri tarihseldir |
 | İlgili | [ARCHITECTURE §8](../ARCHITECTURE.md#8-medya), [DOMAIN_MODEL §3.4](../DOMAIN_MODEL.md#34-media-schema--media-modülü) |
 
 ## Bağlam

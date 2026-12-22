@@ -1,0 +1,69 @@
+# Render Blueprint (WS-11). Kurulum ve sınırlar: docs/DEPLOYMENT.md, gerekçe: docs/decisions/ADR-0007-render-deployment.md
+# Bu dosyada gizli değer yoktur: `sync: false` olanları Render ilk kurulumda sorar, `generateValue` olanları kendisi üretir.
+
+databases:
+  - name: sokagimdakisorun-db
+    plan: free # 1 GB; oluşturulduktan 30 gün sonra süresi dolar
+    region: frankfurt
+    postgresMajorVersion: "18" # yerel ve test ortamıyla aynı ana sürüm (ADR-0005)
+    databaseName: sokagimdakisorun
+    user: sokagimdakisorun
+    ipAllowList: [] # yalnızca Render özel ağı
+
+services:
+  - type: web
+    name: sokagimdakisorun-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health/ready
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths: [src/**, Dockerfile, .dockerignore, global.json, Directory.Build.props, Directory.Packages.props]
+    envVars:
+      # Staging: demo verisi yüklenebilir; ayrıntılı hata ve OpenAPI uç noktası kapalıdır.
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Staging
+      - key: ConnectionStrings__Default
+        fromDatabase:
+          name: sokagimdakisorun-db
+          property: connectionString
+      # Tek örnek çalışır ve ücretsiz planda pre-deploy komutu yoktur → migration açılışta (ADR-0007).
+      - key: Database__ApplyMigrationsOnStartup
+        value: "true"
+      - key: Complaints__DemoSeed__Enabled
+        value: "true"
+      - key: Seed__AdminEmail
+        sync: false
+      - key: Seed__AdminPassword
+        sync: false
+      # Gerçek WhatsApp için: CloudApi + docs/DEPLOYMENT.md "Gerçek WhatsApp" bölümü.
+      - key: WhatsApp__Provider
+        value: Mock
+      - key: WhatsApp__AppSecret
+        generateValue: true
+      - key: WhatsApp__VerifyToken
+        generateValue: true
+
+  - type: web
+    name: sokagimdakisorun-panel
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./web/Dockerfile
+    dockerContext: ./web
+    healthCheckPath: /login
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths: [web/**]
+    envVars:
+      # Ücretsiz web servisleri özel ağdan istek alamaz; panel sunucusu API'ye HTTPS adresinden gider.
+      - key: API_BASE_URL
+        fromService:
+          type: web
+          name: sokagimdakisorun-api
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: SESSION_SECRET
+        generateValue: true

@@ -4,6 +4,7 @@
 |---|---|
 | Durum | Kabul edildi |
 | Tarih | 2026-11-11 |
+| Güncelleme | Dağıtım hedefi Railway yerine Render oldu ([ADR-0007](ADR-0007-render-deployment.md)); buradaki Railway ifadeleri tarihseldir |
 | Doğrulama tarihi | 2026-11-11 (aşağıdaki resmî kaynaklardan) |
 
 ## Bağlam

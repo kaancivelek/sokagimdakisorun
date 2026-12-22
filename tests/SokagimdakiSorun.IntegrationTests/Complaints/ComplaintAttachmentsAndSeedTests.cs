@@ -181,4 +181,15 @@ public sealed class ComplaintAttachmentsAndSeedTests(PostgresFixture postgres)
         var page = await client.GetFromJsonAsync<JsonElement>("/api/v1/complaints", Ct);
         Assert.Equal(5, page.GetProperty("totalCount").GetInt32());
     }
+
+    [Theory]
+    [InlineData("Staging", 5)] // Render'daki demo ortamı (ADR-0007)
+    [InlineData("Production", 0)]
+    public async Task Demo_seed_never_loads_in_production(string environment, int expected)
+    {
+        await using var host = await StartAsync(
+            postgres, new Dictionary<string, string?> { ["Complaints:DemoSeed:Enabled"] = "true" }, environment);
+
+        Assert.Equal(expected, await host.ScalarAsync("SELECT count(*) FROM complaints.complaints"));
+    }
 }

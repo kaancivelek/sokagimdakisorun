@@ -5,7 +5,7 @@ using SokagimdakiSorun.Media.Application;
 namespace SokagimdakiSorun.Media.Infrastructure.Storage;
 
 /// <summary>
-/// Yerel dosya sistemi uygulaması (ADR-0004 §1). Yerelde <c>./.local/media</c>, Railway'de Volume yolu; fark yalnızca
+/// Yerel dosya sistemi uygulaması (ADR-0004 §1). Yerelde <c>./.local/media</c>, bulutta konteynerdeki dizin; fark yalnızca
 /// <c>Media__RootPath</c> değeridir. Yerleşim: <c>&lt;kök&gt;/&lt;anahtarın ilk 2 hanesi&gt;/&lt;anahtar&gt;</c>
 /// (uzantısız). Güvenlik:
 /// <list type="bullet">

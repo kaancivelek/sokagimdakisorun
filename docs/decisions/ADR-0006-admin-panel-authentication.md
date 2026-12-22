@@ -4,6 +4,7 @@
 |---|---|
 | Durum | Kabul edildi (token biçimi Identity iş akışında kesinleşir) |
 | Tarih | 2026-11-11 |
+| Güncelleme | Dağıtım hedefi Railway yerine Render oldu ([ADR-0007](ADR-0007-render-deployment.md)); buradaki Railway ifadeleri tarihseldir |
 | İlgili | [ARCHITECTURE §6–§7](../ARCHITECTURE.md#6-kimlik-ve-yetkilendirme), [API_CONTRACT_STRATEGY §6](../API_CONTRACT_STRATEGY.md#6-kimlik-ve-yetki-belgelendirmesi) |
 
 ## Bağlam

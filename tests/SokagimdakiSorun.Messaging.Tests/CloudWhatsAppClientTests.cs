@@ -82,7 +82,6 @@ public sealed class CloudWhatsAppClientTests
     [InlineData(HttpStatusCode.BadRequest, 131026, false, "http_400:provider_error:131026")]
     [InlineData(HttpStatusCode.BadRequest, 132001, false, "http_400:provider_error:132001")]
     [InlineData(HttpStatusCode.BadRequest, 131049, false, "http_400:provider_error:131049")]
-    [InlineData(HttpStatusCode.Unauthorized, 190, false, "http_401:provider_error:190")]
     [InlineData(HttpStatusCode.BadRequest, 130429, true, "http_400:provider_error:130429")]
     [InlineData(HttpStatusCode.BadRequest, 131056, true, "http_400:provider_error:131056")]
     [InlineData(HttpStatusCode.BadRequest, 4, true, "http_400:provider_error:4")]
@@ -98,6 +97,19 @@ public sealed class CloudWhatsAppClientTests
         Assert.Equal(transient ? SendOutcome.TransientFailure : SendOutcome.PermanentFailure, result.Outcome);
         Assert.Equal(error, result.Error);
         Assert.Null(result.ProviderMessageId);
+    }
+
+    [Theory]
+    [InlineData(190)]
+    [InlineData(0)]
+    public async Task Rejected_access_token_is_a_credential_failure(int code)
+    {
+        var (client, handler, _) = Create();
+        handler.Enqueue(FakeGraphHandler.GraphError(HttpStatusCode.Unauthorized, code));
+
+        var result = await client.SendTextAsync(new OutboundText(PhoneId, Recipient, "x", Guid.CreateVersion7()), Ct);
+
+        Assert.Equal(SendResult.Credential($"http_401:provider_error:{code}"), result);
     }
 
     [Fact]

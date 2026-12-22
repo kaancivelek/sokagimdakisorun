@@ -49,6 +49,12 @@ internal enum SendOutcome
 {
     Sent,
     TransientFailure,
+
+    /// <summary>
+    /// Erişim anahtarı geçersiz veya süresi dolmuş. Hata mesajda değil yapılandırmadadır: mesaj kaybedilmez, anahtar
+    /// yenilenene kadar deneme hakkı tüketmeden bekletilir.
+    /// </summary>
+    CredentialFailure,
     PermanentFailure,
 }
 
@@ -61,6 +67,8 @@ internal sealed record SendResult(SendOutcome Outcome, string? ProviderMessageId
     public static SendResult Success(string providerMessageId) => new(SendOutcome.Sent, providerMessageId, null);
 
     public static SendResult Transient(string error) => new(SendOutcome.TransientFailure, null, error);
+
+    public static SendResult Credential(string error) => new(SendOutcome.CredentialFailure, null, error);
 
     public static SendResult Permanent(string error) => new(SendOutcome.PermanentFailure, null, error);
 }

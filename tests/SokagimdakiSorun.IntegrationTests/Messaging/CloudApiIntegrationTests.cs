@@ -77,6 +77,35 @@ public sealed class CloudApiIntegrationTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task Message_survives_expired_token_and_is_sent_once_token_works()
+    {
+        var graph = new FakeGraphHandler();
+        await using var host = await StartCloudAsync(postgres, graph);
+        await host.SendAsync(WebhookFixtures.Text(Reporter, "merhaba"));
+
+        // MaxAttempts (8) sınırından fazla kez reddedilir; mesaj yine de kaybolmaz.
+        for (var i = 0; i < 10; i++)
+        {
+            graph.Enqueue(FakeGraphHandler.GraphError(HttpStatusCode.Unauthorized, 190));
+            Assert.Equal(1, await host.SendOutboundAsync());
+            Assert.Equal("Queued", await host.StringAsync(LastOutboundStatus));
+            host.Clock.Advance(TimeSpan.FromMinutes(15));
+        }
+
+        Assert.Equal(0, await host.ScalarAsync("SELECT attempt_count FROM messaging.messages WHERE direction = 'Outbound'"));
+        Assert.Equal(1, await host.SendOutboundAsync()); // anahtar düzeldi
+        Assert.Equal("Sent", await host.StringAsync(LastOutboundStatus));
+
+        // Anahtar hiç düzelmezse bekleme, hizmet penceresi kapanınca sona erer.
+        await host.SendAsync(WebhookFixtures.Text(Reporter, "1"));
+        graph.Enqueue(FakeGraphHandler.GraphError(HttpStatusCode.Unauthorized, 190));
+        await host.SendOutboundAsync();
+        host.Clock.Advance(TimeSpan.FromHours(25));
+        await host.SendOutboundAsync();
+        Assert.Equal("Failed", await host.StringAsync(LastOutboundStatus));
+    }
+
+    [Fact]
     public async Task Closed_window_sends_configured_template_for_notifications_and_never_free_text()
     {
         var graph = new FakeGraphHandler();
